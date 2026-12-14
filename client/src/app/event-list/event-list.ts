@@ -1,69 +1,45 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CampusEvent } from '../campus-event';
+import { EventApi, Stats } from '../event-api';
 import { EventCard } from '../event-card/event-card';
 
 @Component({
-  imports: [EventCard],
+  imports: [EventCard, RouterLink],
   selector: 'app-event-list',
   styleUrl: './event-list.css',
   templateUrl: './event-list.html',
 })
 export class EventList {
-  events = signal<CampusEvent[]>([
-    {
-      id: 1,
-      title: 'Welcome party for Erasmus students',
-      description: 'Meet the other exchange students, eat pizza and get your welcome pack.',
-      date: '2026-10-15T18:00',
-      location: 'Main hall, building A',
-      capacity: 120,
-    },
-    {
-      id: 2,
-      title: 'Hackathon: apps for the city',
-      description: 'Build an app that makes life in Kraków easier.',
-      date: '2026-11-07T09:00',
-      location: 'Lab 204',
-      capacity: 40,
-    },
-    {
-      id: 3,
-      title: 'Board game night',
-      description: '',
-      date: '2026-10-22T19:00',
-      location: 'Student club',
-      capacity: 30,
-    },
-  ]);
+  private api = inject(EventApi);
 
+  events = signal<CampusEvent[]>([]);
+  loading = signal(true);
+  error = signal<string | null>(null);
   search = signal('');
+  stats = signal<Stats | null>(null);
 
-  sortBy = signal<'date' | 'title'>('date');
+  constructor() {
+    this.load();
+    this.api.getStats().subscribe((stats) => this.stats.set(stats));
+  }
 
-visibleEvents = computed(() => {
-  const q = this.search().toLowerCase();
-  const filtered = this.events().filter((e) => e.title.toLowerCase().includes(q));
+  onSearch(text: string) {
+    this.search.set(text);
+    this.load();
+  }
 
-  return this.sortBy() === 'title'
-    ? filtered.sort((a, b) => a.title.localeCompare(b.title))
-    : filtered.sort((a, b) => a.date.localeCompare(b.date));
-});
-  
-  upcomingEvents = computed(() => {
-  const now = new Date();
-  return this.visibleEvents().filter((e) => new Date(e.date) >= now);
-});
-
-pastEvents = computed(() => {
-  const now = new Date();
-  return this.visibleEvents().filter((e) => new Date(e.date) < now);
-});
-
-favourites = signal<number[]>([]);
-
-onToggleFavourite(event: CampusEvent) {
-  this.favourites.update((ids) =>
-    ids.includes(event.id) ? ids.filter((id) => id !== event.id) : [...ids, event.id]
-  );
-}
+  private load() {
+    this.api.getAll(this.search()).subscribe({
+      next: (events) => {
+        this.events.set(events);
+        this.error.set(null);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set('Could not load events. Is the server running?');
+        this.loading.set(false);
+      },
+    });
+  }
 }

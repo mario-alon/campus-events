@@ -1,6 +1,8 @@
 import express from 'express';
+import cors from 'cors';
 
 const app = express();
+app.use(cors({ origin: 'http://localhost:4200' }));
 app.use(express.json());
 
 let events = [
@@ -69,6 +71,19 @@ app.get('/api/events/:id', (req, res) => {
     return res.status(404).json({ error: 'Event not found' });
   }
   res.json(event);
+});
+
+app.get('/api/stats', (req, res) => {
+  const now = new Date();
+  const next =
+    events
+      .filter((e) => new Date(e.date) > now)
+      .sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
+  res.json({
+    count: events.length,
+    totalCapacity: events.reduce((sum, e) => sum + e.capacity, 0),
+    nextEvent: next && { id: next.id, title: next.title, date: next.date },
+  });
 });
 
 app.post('/api/events', (req, res) => {
