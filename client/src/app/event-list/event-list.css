@@ -23,3 +23,9 @@ select {
 .error {
   color: #b00020;
 }
+.toolbar {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
