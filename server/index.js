@@ -40,6 +40,9 @@ function validateEvent(body) {
   if (typeof body.date !== 'string' || Number.isNaN(Date.parse(body.date))) {
     return 'date must be a valid date, e.g. 2026-10-15T18:00';
   }
+  if (Date.parse(body.date) <= Date.now()) {
+    return 'date must be in the future';
+  }
   if (!Number.isInteger(body.capacity) || body.capacity < 1) {
     return 'capacity must be a whole number greater than 0';
   }

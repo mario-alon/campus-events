@@ -28,3 +28,13 @@ button {
   padding: 0.5rem 1.25rem;
   font: inherit;
 }
+.counter {
+  margin: 0;
+  text-align: right;
+  font-size: 0.85rem;
+  color: #666;
+}
+.counter.over {
+  color: #b00020;
+  font-weight: 600;
+}

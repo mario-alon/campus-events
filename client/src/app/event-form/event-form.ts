@@ -1,7 +1,22 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { EventApi } from '../event-api';
+
+function futureDate(control: AbstractControl): ValidationErrors | null {
+  const value = control.value;
+  if (!value) {
+    return null; // empty: Validators.required takes care of that
+  }
+  return new Date(value).getTime() > Date.now() ? null : { past: true };
+}
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink],
@@ -22,8 +37,14 @@ export class EventForm implements OnInit {
       nonNullable: true,
       validators: [Validators.required, Validators.minLength(3)],
     }),
-    description: new FormControl('', { nonNullable: true }),
-    date: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    description: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(500)],
+    }),
+    date: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, futureDate],
+    }),
     location: new FormControl('', { nonNullable: true }),
     capacity: new FormControl(20, {
       nonNullable: true,
@@ -46,6 +67,10 @@ export class EventForm implements OnInit {
     }
   }
 
+  canLeave(): boolean {
+    return !this.form.dirty || confirm('You have unsaved changes. Leave anyway?');
+  }
+
   save() {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -59,7 +84,10 @@ export class EventForm implements OnInit {
     const request = id ? this.api.update(Number(id), data) : this.api.create(data);
 
     request.subscribe({
-      next: (event) => this.router.navigate(['/events', event.id]),
+      next: (event) => {
+        this.form.markAsPristine();
+        this.router.navigate(['/events', event.id]);
+      },
       error: (err) => {
         this.serverError.set(err.error?.error ?? 'Something went wrong. Try again.');
         this.saving.set(false);
